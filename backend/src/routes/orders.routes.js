@@ -11,6 +11,7 @@ const {
   expireOrderInTransaction,
   expireSingleOrderIfOverdue,
 } = require('../utils/orderExpiration');
+const { syncOrderWithMidtrans } = require('../utils/paymentSync');
 
 const MAX_ITEMS = 100;
 const MAX_QUANTITY = 1000;
@@ -1009,6 +1010,11 @@ function createOrdersRoutes(db, jwtSecretOrShipping, maybeShipping, maybePayment
       await connection.commit();
       transactionStarted = false;
 
+      const baseFrontendUrl = String(process.env.FRONTEND_URL || 'http://localhost:5173')
+        .split(',')[0]
+        .trim()
+        .replace(/\/+$/, '');
+
       const created = await paymentClient.createTransaction({
         transaction_details: {
           order_id: paymentReference,
@@ -1019,7 +1025,7 @@ function createOrdersRoutes(db, jwtSecretOrShipping, maybeShipping, maybePayment
           phone: order.no_telepon,
         },
         callbacks: {
-          finish: `${(process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '')}/pesanan/${encodeURIComponent(order.kode_transaksi)}`,
+          finish: `${baseFrontendUrl}/pesanan/${encodeURIComponent(order.kode_transaksi)}`,
         },
         expiry: {
           unit: 'hour',
@@ -1198,6 +1204,41 @@ function createOrdersRoutes(db, jwtSecretOrShipping, maybeShipping, maybePayment
       }
 
       let order = orders[0];
+
+      // Sinkronisasi otomatis dengan Midtrans jika pesanan online masih berstatus menunggu
+      if (order.status === 'menunggu' && order.metode_pembayaran !== 'cod') {
+        try {
+          await syncOrderWithMidtrans(db, paymentClient, req.params.nomor);
+          const [refreshedAfterSync] = await db.query(
+            `SELECT t.id_transaksi AS id, t.kode_transaksi AS nomor_pesanan,
+                    t.status_transaksi AS status, t.tanggal_transaksi AS tanggal,
+                    t.nama_pelanggan AS nama_pemesan, t.no_telepon AS no_hp,
+                    t.catatan, t.metode_penerimaan,
+                    t.alamat_pelanggan AS alamat_lengkap,
+                    t.subtotal_produk AS subtotal, t.ongkos_kirim AS ongkir,
+                    t.total_bayar AS total, p.wilayah_tujuan AS wilayah,
+                    p.layanan_kurir,
+                    (SELECT pb.status_pembayaran
+                     FROM pembayaran pb
+                     WHERE pb.id_transaksi = t.id_transaksi
+                     ORDER BY pb.id_pembayaran DESC
+                     LIMIT 1) AS status_pembayaran,
+                    (SELECT pb.metode_pembayaran
+                     FROM pembayaran pb
+                     WHERE pb.id_transaksi = t.id_transaksi
+                     ORDER BY pb.id_pembayaran DESC
+                     LIMIT 1) AS metode_pembayaran
+             FROM transaksi t
+             LEFT JOIN pengiriman p ON p.id_transaksi = t.id_transaksi
+             WHERE t.kode_transaksi = ? AND t.jenis_transaksi = 'online'`,
+            [req.params.nomor],
+          );
+          if (refreshedAfterSync.length) order = refreshedAfterSync[0];
+        } catch (syncErr) {
+          console.warn('[Orders Detail] Sync Midtrans fallback warning:', syncErr.message);
+        }
+      }
+
       if (isOrderPaymentExpired(order)) {
         const didExpire = await expireSingleOrderIfOverdue(db, req.params.nomor);
         if (didExpire) {

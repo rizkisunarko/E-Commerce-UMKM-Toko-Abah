@@ -2,6 +2,8 @@ const { createHash, timingSafeEqual } = require('node:crypto');
 
 const SANDBOX_SNAP_URL = 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 const PRODUCTION_SNAP_URL = 'https://app.midtrans.com/snap/v1/transactions';
+const SANDBOX_STATUS_BASE = 'https://api.sandbox.midtrans.com/v2';
+const PRODUCTION_STATUS_BASE = 'https://api.midtrans.com/v2';
 
 function getSnapUrl(serverKey) {
   const isProd = process.env.MIDTRANS_IS_PRODUCTION === 'true' ||
@@ -9,6 +11,14 @@ function getSnapUrl(serverKey) {
      serverKey.startsWith('Mid-server-') &&
      !serverKey.toLowerCase().includes('sandbox'));
   return isProd ? PRODUCTION_SNAP_URL : SANDBOX_SNAP_URL;
+}
+
+function getStatusBaseUrl(serverKey) {
+  const isProd = process.env.MIDTRANS_IS_PRODUCTION === 'true' ||
+    (typeof serverKey === 'string' &&
+     serverKey.startsWith('Mid-server-') &&
+     !serverKey.toLowerCase().includes('sandbox'));
+  return isProd ? PRODUCTION_STATUS_BASE : SANDBOX_STATUS_BASE;
 }
 
 class MidtransError extends Error {
@@ -128,12 +138,38 @@ function createMidtransSnapClient({
     return received.length === expected.length && timingSafeEqual(received, expected);
   }
 
+  async function getTransactionStatus(orderId) {
+    const keys = getKeys();
+    if (!keys.server || !orderId) return null;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const url = `${getStatusBaseUrl(keys.server)}/${encodeURIComponent(orderId)}/status`;
+      const response = await fetchImpl(url, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          Authorization: `Basic ${Buffer.from(`${keys.server}:`).toString('base64')}`,
+        },
+        signal: controller.signal,
+      });
+      if (!response.ok) return null;
+      return await response.json();
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
   return {
     createTransaction,
     getClientKey: () => getKeys().client,
     isConfigured,
     isNotificationConfigured,
     verifyNotification,
+    getTransactionStatus,
   };
 }
 
