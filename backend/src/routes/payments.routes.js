@@ -3,6 +3,7 @@ const {
   isOrderPaymentExpired,
   expireOrderInTransaction,
 } = require('../utils/orderExpiration');
+const { processPaymentStatusUpdate } = require('../utils/paymentSync');
 
 function amountInCents(value) {
   if (typeof value !== 'string' || !/^\d+(?:\.\d{1,2})?$/.test(value)) return null;
@@ -104,94 +105,8 @@ function createPaymentsRoutes(db, paymentClient) {
         return res.status(422).json({ message: 'Nominal notifikasi Midtrans tidak sesuai.' });
       }
 
-      if (payment.status_pembayaran === 'menunggu' &&
-          payment.status_transaksi === 'menunggu') {
-        if (status === 'berhasil') {
-          let stockReservedNow = Number(payment.stock_reserved) === 1;
-          if (!stockReservedNow) {
-            const [deductedRows] = await connection.query(
-              `SELECT id_riwayat FROM riwayat_stok
-               WHERE jenis_perubahan = 'keluar' AND keterangan LIKE ?
-               LIMIT 1`,
-              [`%${payment.kode_transaksi}%`],
-            );
-
-            if (!deductedRows.length) {
-              const [items] = await connection.query(
-                `SELECT id_produk, jumlah
-                 FROM detail_transaksi
-                 WHERE id_transaksi = ?
-                 ORDER BY id_produk`,
-                [payment.id_transaksi],
-              );
-
-              for (const item of items) {
-                const [productRows] = await connection.query(
-                  'SELECT id_produk, jumlah_stok FROM produk WHERE id_produk = ? FOR UPDATE',
-                  [item.id_produk],
-                );
-                if (!productRows.length) continue;
-
-                const stockBefore = Number(productRows[0].jumlah_stok);
-                const requested = Number(item.jumlah);
-                const deducted = Math.min(Math.max(0, stockBefore), requested);
-                const stockAfter = Math.max(0, stockBefore - requested);
-
-                let keterangan = `Pembayaran pesanan ${payment.kode_transaksi}`;
-                if (stockBefore < requested) {
-                  console.warn(
-                    `[PERINGATAN STOK] Stok kurang untuk pesanan ${payment.kode_transaksi} (produk #${item.id_produk}): diminta ${requested}, tersedia ${stockBefore}`,
-                  );
-                  keterangan = `PERINGATAN: Stok kurang saat pembayaran pesanan ${payment.kode_transaksi} (diminta ${requested}, tersedia ${stockBefore})`;
-                }
-
-                await connection.query(
-                  `UPDATE produk
-                   SET jumlah_stok = ?, status_produk = ?, updated_at = CURRENT_TIMESTAMP
-                   WHERE id_produk = ?`,
-                  [stockAfter, stockAfter === 0 ? 'habis' : 'tersedia', item.id_produk],
-                );
-                await connection.query(
-                  `INSERT INTO riwayat_stok (
-                     id_produk, id_admin, jenis_perubahan, jumlah, stok_sebelum, stok_sesudah, keterangan
-                   ) VALUES (?, NULL, 'keluar', ?, ?, ?, ?)`,
-                  [item.id_produk, deducted, stockBefore, stockAfter, keterangan],
-                );
-              }
-            }
-            stockReservedNow = true;
-          }
-
-          await connection.query(
-            `UPDATE pembayaran
-             SET status_pembayaran = 'berhasil', tanggal_pembayaran = CURRENT_TIMESTAMP
-             WHERE id_pembayaran = ? AND status_pembayaran = 'menunggu'`,
-            [payment.id_pembayaran],
-          );
-          await connection.query(
-            `UPDATE pembayaran SET status_pembayaran = 'gagal'
-             WHERE id_transaksi = ? AND id_pembayaran <> ?
-               AND status_pembayaran = 'menunggu'`,
-            [payment.id_transaksi, payment.id_pembayaran],
-          );
-          await connection.query(
-            `UPDATE transaksi SET status_transaksi = 'dibayar', stock_reserved = ?
-             WHERE id_transaksi = ? AND jenis_transaksi = 'online'
-               AND status_transaksi = 'menunggu'`,
-            [stockReservedNow ? 1 : 0, payment.id_transaksi],
-          );
-        } else if (status === 'gagal') {
-          if (notification.transaction_status === 'expire' || isOrderPaymentExpired(payment)) {
-            await expireOrderInTransaction(connection, payment, { force: true });
-          } else {
-            await connection.query(
-              `UPDATE pembayaran SET status_pembayaran = 'gagal'
-               WHERE id_pembayaran = ? AND status_pembayaran = 'menunggu'`,
-              [payment.id_pembayaran],
-            );
-          }
-        }
-      }
+      console.log(`[Midtrans Webhook] Menerima notifikasi order ${notification.order_id}, status: ${status}`);
+      await processPaymentStatusUpdate(connection, payment, status, notification.transaction_status);
 
       await connection.commit();
       transactionStarted = false;
