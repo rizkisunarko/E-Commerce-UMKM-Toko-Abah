@@ -741,7 +741,7 @@ export default function ProductForm({
                 <div className="form-group-item">
                   <div className="form-label-row">
                     <label className="form-field-label">
-                      Stok Saat Ini (Sak / Karung) <span className="required-asterisk">*</span>
+                      Stok Saat Ini (Unit) <span className="required-asterisk">*</span>
                     </label>
                   </div>
                   <div className="stepper-container" style={{ background: '#f8fafc' }}>
@@ -772,7 +772,7 @@ export default function ProductForm({
                     </button>
                   </div>
                   <span className="field-helper-message">
-                    {effectiveStock} sak tersedia di rak depan dan gudang belakang.
+                    {effectiveStock} unit tersedia di rak depan dan gudang belakang.
                   </span>
                 </div>
               )}
@@ -978,7 +978,7 @@ export default function ProductForm({
                 <div className="rack-stat-block">
                   <span className="rack-stat-title">{isEdit ? 'Sisa Rak' : 'Stok Gudang'}</span>
                   <span className="rack-stat-stock">
-                    {effectiveStock} sak
+                    {effectiveStock} unit
                   </span>
                 </div>
               </div>
@@ -1105,16 +1105,16 @@ export default function ProductForm({
               <div className="wholesale-list">
                 <div className="wholesale-item">
                   <div className="wholesale-item-top">
-                    <span>Restock 50 Sak</span>
+                    <span>Restock 50 Unit</span>
                     <span className="wholesale-item-time">3 hari lalu</span>
                   </div>
                   <div className="wholesale-item-desc">Dari: Agen Beras Berkah Cipinang</div>
-                  <div className="wholesale-item-desc">Modal: Rp 67.500 / sak</div>
+                  <div className="wholesale-item-desc">Modal: Rp 67.500 / unit</div>
                 </div>
 
                 <div className="wholesale-item" style={{ borderBottom: 'none' }}>
                   <div className="wholesale-item-top">
-                    <span>Penyesuaian Fisik (-8 Sak)</span>
+                    <span>Penyesuaian Fisik (-8 Unit)</span>
                     <span className="wholesale-item-time">Kemarin</span>
                   </div>
                   <div className="wholesale-item-desc">Penjualan POS Shift Siang</div>
@@ -1124,7 +1124,7 @@ export default function ProductForm({
               <div className="wholesale-margin-box">
                 <span className="margin-label">Margin Keuntungan Toko</span>
                 <span className="margin-value">
-                  Rp 4.500 / sak (6.25%)
+                  Rp 4.500 / unit (6.25%)
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
                     <polyline points="17 6 23 6 23 12" />
