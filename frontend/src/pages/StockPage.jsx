@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import shelfImage from '../assets/store-banner.jpg';
 import Badge from '../components/Badge';
 import ProductIcon from '../components/ProductIcon';
 import { useAuth } from '../context/AuthContext';
@@ -467,10 +466,11 @@ export default function StockPage() {
               {/* Product Summary Box */}
               <div className={`modal-product-summary-card${editing.status_stok === 'Stok Kritis' ? ' is-critical' : ''}`}>
                 <div className="summary-card-left">
-                  <img
-                    src={shelfImage}
-                    alt={editing.nama}
-                    className="summary-product-thumb"
+                  <ProductIcon
+                    nama={editing.nama}
+                    kategori={editing.kategori}
+                    fotoProduk={editing.foto_produk}
+                    size={44}
                   />
                   <div className="summary-details">
                     <div className="summary-name-row">
