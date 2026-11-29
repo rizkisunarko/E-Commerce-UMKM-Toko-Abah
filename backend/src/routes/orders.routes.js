@@ -514,12 +514,13 @@ function createOrdersRoutes(db, jwtSecretOrShipping, maybeShipping, maybePayment
         }
 
         if (currentEffective === 'menunggu') {
-          if (targetAction === 'diproses') {
+          if (targetAction === 'diproses' && order.metode_pembayaran !== 'cod') {
             await connection.rollback();
             transactionStarted = false;
             return res.status(422).json({ message: 'Pesanan belum dibayar' });
           }
-          if (targetAction !== 'batal') {
+          if (targetAction !== 'batal' &&
+              !(targetAction === 'diproses' && order.metode_pembayaran === 'cod')) {
             await connection.rollback();
             transactionStarted = false;
             return res.status(422).json({ message: 'Transisi status tidak valid' });
