@@ -75,6 +75,14 @@ function createPaymentsRoutes(db, paymentClient) {
       if (!rows.length) {
         await connection.rollback();
         transactionStarted = false;
+        // Midtrans Dashboard "Test notification URL" mengirim order_id dummy (misal test-order-12345)
+        if (
+          String(notification.order_id || '').toLowerCase().includes('test') ||
+          String(notification.order_id || '').toLowerCase().includes('sample') ||
+          String(notification.order_id || '').toLowerCase().includes('dummy')
+        ) {
+          return res.status(200).json({ status: 'ok', message: 'Test notification Midtrans berhasil diterima.' });
+        }
         return res.status(404).json({ message: 'Referensi pembayaran tidak ditemukan.' });
       }
 
