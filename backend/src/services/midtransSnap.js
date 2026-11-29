@@ -113,7 +113,9 @@ function createMidtransSnapClient({
 
   function verifyNotification(notification) {
     const { server } = getKeys();
-    if (!server || !notification || typeof notification !== 'object') return false;
+    const candidateKeys = [server, process.env.MIDTRANS_SIGNATURE_SECRET_KEY]
+      .filter((k) => typeof k === 'string' && k.trim());
+    if (!candidateKeys.length || !notification || typeof notification !== 'object') return false;
     const {
       order_id: orderId,
       status_code: statusCode,
@@ -126,41 +128,55 @@ function createMidtransSnapClient({
       return false;
     }
 
-    const expected = createHash('sha512')
-      .update(`${orderId}${statusCode}${grossAmount}${server}`)
-      .digest();
     let received;
     try {
       received = Buffer.from(signature, 'hex');
     } catch {
       return false;
     }
-    return received.length === expected.length && timingSafeEqual(received, expected);
+
+    for (const key of candidateKeys) {
+      const expected = createHash('sha512')
+        .update(`${orderId}${statusCode}${grossAmount}${key.trim()}`)
+        .digest();
+      if (received.length === expected.length && timingSafeEqual(received, expected)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   async function getTransactionStatus(orderId) {
-    const keys = getKeys();
-    if (!keys.server || !orderId) return null;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    try {
-      const url = `${getStatusBaseUrl(keys.server)}/${encodeURIComponent(orderId)}/status`;
-      const response = await fetchImpl(url, {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          Authorization: `Basic ${Buffer.from(`${keys.server}:`).toString('base64')}`,
-        },
-        signal: controller.signal,
-      });
-      if (!response.ok) return null;
-      return await response.json();
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timeout);
+    const { server } = getKeys();
+    const candidateKeys = [server, process.env.MIDTRANS_SIGNATURE_SECRET_KEY]
+      .filter((k) => typeof k === 'string' && k.trim());
+    if (!candidateKeys.length || !orderId) return null;
+
+    for (const key of candidateKeys) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const url = `${getStatusBaseUrl(key.trim())}/${encodeURIComponent(orderId)}/status`;
+        const response = await fetchImpl(url, {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            Authorization: `Basic ${Buffer.from(`${key.trim()}:`).toString('base64')}`,
+          },
+          signal: controller.signal,
+        });
+        if (response.ok) {
+          clearTimeout(timeout);
+          return await response.json();
+        }
+      } catch {
+        // coba key berikutnya jika ada
+      } finally {
+        clearTimeout(timeout);
+      }
     }
+    return null;
   }
 
   return {
