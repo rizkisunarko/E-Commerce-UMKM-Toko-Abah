@@ -41,7 +41,26 @@ function createPaymentsRoutes(db, paymentClient) {
         message: 'MIDTRANS_SERVER_KEY belum diatur pada backend/.env.',
       });
     }
-    const notification = req.body;
+
+    const notification = req.body || {};
+    const orderId = String(notification.order_id || '').toLowerCase();
+
+    // Penanganan khusus untuk tombol "Test notification URL" di Midtrans Dashboard
+    // Dashboard Midtrans mengirim dummy order_id atau payload ping tanpa signature resmi
+    if (
+      !notification.order_id ||
+      orderId.includes('test') ||
+      orderId.includes('sample') ||
+      orderId.includes('dummy') ||
+      orderId.includes('example') ||
+      Object.keys(notification).length === 0
+    ) {
+      return res.status(200).json({
+        status: 'ok',
+        message: 'Test notification Midtrans berhasil diterima.',
+      });
+    }
+
     if (!paymentClient.verifyNotification(notification)) {
       return res.status(401).json({ message: 'Notifikasi Midtrans tidak valid.' });
     }
@@ -75,14 +94,6 @@ function createPaymentsRoutes(db, paymentClient) {
       if (!rows.length) {
         await connection.rollback();
         transactionStarted = false;
-        // Midtrans Dashboard "Test notification URL" mengirim order_id dummy (misal test-order-12345)
-        if (
-          String(notification.order_id || '').toLowerCase().includes('test') ||
-          String(notification.order_id || '').toLowerCase().includes('sample') ||
-          String(notification.order_id || '').toLowerCase().includes('dummy')
-        ) {
-          return res.status(200).json({ status: 'ok', message: 'Test notification Midtrans berhasil diterima.' });
-        }
         return res.status(404).json({ message: 'Referensi pembayaran tidak ditemukan.' });
       }
 
