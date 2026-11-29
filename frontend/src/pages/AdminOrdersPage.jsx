@@ -283,17 +283,31 @@ export default function AdminOrdersPage() {
     let cancelBtn = null;
 
     if (rawStatus === 'menunggu pembayaran') {
-      // Tombol proses nonaktif dengan title/tooltip 'Menunggu pembayaran'
-      nextBtn = (
-        <button
-          type="button"
-          disabled
-          className="ord-btn ord-btn-secondary ord-btn-disabled"
-          title="Menunggu pembayaran"
-        >
-          Proses
-        </button>
-      );
+      if (order.metode_pembayaran === 'cod') {
+        // Khusus pesanan COD: admin/pegawai dapat langsung memproses pesanan
+        nextBtn = (
+          <button
+            type="button"
+            disabled={isBusy}
+            className="ord-btn ord-btn-primary"
+            onClick={() => handleStatusTransition(order, 'Diproses')}
+          >
+            {isBusy ? 'Memproses...' : 'Proses'}
+          </button>
+        );
+      } else {
+        // Non-COD (Midtrans): Tombol proses nonaktif dengan title/tooltip 'Menunggu pembayaran'
+        nextBtn = (
+          <button
+            type="button"
+            disabled
+            className="ord-btn ord-btn-secondary ord-btn-disabled"
+            title="Menunggu pembayaran"
+          >
+            Proses
+          </button>
+        );
+      }
     } else if (rawStatus === 'dibayar') {
       // Admin dan pegawai: Proses
       nextBtn = (

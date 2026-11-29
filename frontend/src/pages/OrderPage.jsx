@@ -517,7 +517,7 @@ export default function OrderPage() {
             <div className={`order-track-step ${statusDetails.step >= 2 ? 'done' : ''} ${statusDetails.step === 2 ? 'active' : ''}`}>
               <div className="order-track-circle">2</div>
               <span className="order-track-label">
-                {order.metode_pembayaran === 'cod' ? 'COD (Tunai)' : 'Pembayaran'}
+                {order.metode_pembayaran === 'cod' ? 'Bayar di Tempat (COD)' : 'Pembayaran'}
               </span>
             </div>
 

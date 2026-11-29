@@ -608,13 +608,7 @@ test('COD dapat diproses pegawai dan lunas saat admin menyelesaikan pesanan', as
 
   assert.equal(createResponse.status, 201);
   assert.equal(state.products[0].jumlah_stok, 3);
-  // K-05: Pesanan berstatus Menunggu Pembayaran tidak boleh langsung diproses sebelum berstatus Dibayar
-  const rejectRes = await updateStatus(employeeToken, 'Diproses');
-  assert.equal(rejectRes.status, 422);
-  assert.equal((await rejectRes.json()).message, 'Pesanan belum dibayar');
-
-  // Setelah berstatus Dibayar, pegawai dapat memproses hingga Siap Diambil/Dikirim dan admin dapat menyelesaikan
-  state.transactions[0].status_transaksi = 'dibayar';
+  // Pesanan COD berstatus Menunggu Pembayaran dapat langsung diproses pegawai tanpa menunggu pembayaran online
   assert.equal((await updateStatus(employeeToken, 'Diproses')).status, 200);
   assert.equal((await updateStatus(employeeToken, 'Siap Diambil/Dikirim')).status, 200);
   assert.equal((await updateStatus(adminToken, 'Selesai')).status, 200);
