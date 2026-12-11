@@ -1,17 +1,34 @@
 # E-Commerce UMKM Toko Abah
 
-Aplikasi e-commerce berbasis web untuk Toko Abah (toko sembako). Proyek mata kuliah
-Proyek Perangkat Lunak (PPL), Semester Ganjil 2026/2027.
+Aplikasi e-commerce dan sistem kasir (POS) berbasis web untuk **UMKM Toko Abah** (grosir dan sembako). Proyek ini dikembangkan sebagai **Tugas UAS Mata Kuliah Pengembangan Perangkat Lunak (PPL)**, Semester Ganjil 2026/2027 oleh **Kelompok 7 - PPL B**.
 
-## Fitur Utama
-- Pengelolaan produk dan stok, penanda stok kritis
-- Kasir dan riwayat transaksi
-- Katalog, keranjang, dan checkout
-- Pembayaran Midtrans Snap (sandbox) dan ongkos kirim RajaOngkir/Komerce (sandbox)
-- Daftar pesanan dan laporan produk terlaris
+## Link Akses Web
+- **Aplikasi Web (Pelanggan & Dashboard):** [https://tokoabahstore.my.id](https://tokoabahstore.my.id)
+- **Backend API (Health Check):** [https://api.tokoabahstore.my.id/api/health](https://api.tokoabahstore.my.id/api/health)
+
+## Deskripsi Proyek
+Sistem E-Commerce UMKM Toko Abah dirancang untuk mendigitalisasi operasional toko sembako yang sebelumnya masih dilakukan secara manual (pencatatan stok di buku, pemesanan lewat chat, serta rekap penjualan manual). Sistem ini melayani tiga sisi pengguna utama:
+
+1. **Pelanggan (Tanpa Wajib Login)**
+   - Menjelajahi katalog produk sembako secara real-time dengan pencarian, filter kategori, dan lihat ulasan produk.
+   - Mengelola keranjang belanja tamu (tersimpan otomatis per browser) serta validasi ketersediaan stok.
+   - Melakukan checkout dengan pilihan **Ambil di Toko** atau **Kurir Pihak Ketiga** yang ongkos kirimnya dihitung otomatis berdasarkan total berat pesanan dan wilayah tujuan.
+   - Pembayaran fleksibel melalui **Midtrans Snap Sandbox** (QRIS, Virtual Account, dll.) maupun **COD (Cash on Delivery)** serta pelacakan status pesanan secara langsung.
+2. **Kasir / Pegawai**
+   - Mencatat transaksi belanja langsung di toko (metode Tunai dengan hitung kembalian otomatis, QRIS, dan Debit).
+   - Memantau dan mengurangi stok barang secara transaksional serta memperbarui progres pesanan online (`Dibayar` -> `Diproses` -> `Siap Diambil/Dikirim`).
+3. **Admin / Pemilik Toko**
+   - Pengelolaan penuh data produk (tambah, ubah harga/stok, unggah foto, arsip/hapus) serta manajemen akun pegawai.
+   - **Fitur Komputasional:**
+     - Pemantauan otomatis **Stok Kritis** untuk peringatan dini restock barang.
+     - Rekap **Laporan Penjualan & Peringkat Produk Terlaris** berdasarkan rentang waktu.
+     - Riwayat perubahan stok (`riwayat_stok`) dan rekap transaksi per metode pembayaran.
 
 ## Tech Stack
-React (Vite), Node.js + Express, MySQL
+- **Frontend:** React 18, React Router v6, Vite
+- **Backend:** Node.js, Express, JWT (`jsonwebtoken`), `bcryptjs`, `helmet`, `express-rate-limit`
+- **Database:** MySQL (`mysql2`)
+- **Integrasi Pihak Ketiga (Sandbox):** Midtrans Snap (Payment Gateway) & RajaOngkir / Komerce (Cek Ongkos Kirim)
 
 ## Cara Menjalankan
 1. Nyalakan MySQL (misalnya melalui XAMPP).
@@ -127,17 +144,19 @@ Kata sandi di database tersimpan sebagai hash bcrypt.
 - `PATCH /api/transactions/:id/status` menerima `{ "status": "diproses" }`. Admin dapat mengatur status transaksi yang valid; pegawai hanya dapat mengatur `diproses`, `siap_diambil`, atau `siap_dikirim`. Status `batal` hanya dapat diatur admin.
 - Password pada tabel `admin` dan `pegawai` harus disimpan sebagai hash bcrypt. Akun pegawai dengan status selain `aktif` tidak dapat login dan tokennya tidak dapat dipakai.
 
-## Anggota dan Peran
-| Nama | Peran |
-|------|-------|
-| (isi) | Product Owner / System Analyst |
-| (isi) | Scrum Master |
-| Rizki | Frontend, UI/UX |
-| Budi | Backend |
-| (isi) | QA / Tester |
-| (isi) | Dokumentasi dan Branding |
+## Anggota dan Peran (Kelompok 7 - PPL B)
+| NIM | Nama | Peran |
+|---|---|---|
+| 24-181 | Rizki Pratama Sunarko | Frontend Developer, UI/UX & QA |
+| 23-072 | Cintya Margareth Sihombing | Product Owner / System Analyst & QA |
+| 23-050 | Muamanah Nur Cahyanti | Scrum Master |
+| 24-049 | Sucipto Budiono | Backend & Database Developer |
 
 ## Alur Kerja
-Satu user story satu branch: feature/PPL-xx-nama-fitur.
-Pesan commit: [PPL-xx] deskripsi singkat.
-Perubahan masuk ke main melalui pull request yang di-review minimal satu anggota lain.
+Satu user story satu branch: `feature/PPL-xx-nama-fitur`.
+Pesan commit: `[PPL-xx] deskripsi singkat`.
+Perubahan masuk ke `main` melalui pull request yang di-review minimal satu anggota lain.
+
+---
+
+capek kerja sendiri
