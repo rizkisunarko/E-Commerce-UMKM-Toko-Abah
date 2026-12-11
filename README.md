@@ -1,4 +1,16 @@
-# E-Commerce UMKM Toko Abah
+<div align="center">
+  <img src="frontend/src/assets/store-banner.jpg" alt="Logo Toko Abah" width="140" />
+  <h1>E-Commerce UMKM Toko Abah</h1>
+  <p><strong>Grosir & Sembako Segar — Sistem Informasi Penjualan Online & Kasir (POS)</strong></p>
+
+  <p>
+    <a href="https://tokoabahstore.my.id"><img src="https://img.shields.io/badge/Live%20Website-tokoabahstore.my.id-064e3b?style=for-the-badge" alt="Live Website" /></a>
+    <a href="https://api.tokoabahstore.my.id/api/health"><img src="https://img.shields.io/badge/API%20Health-Online-10b981?style=for-the-badge" alt="API Health" /></a>
+    <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 18" />
+    <img src="https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js Express" />
+    <img src="https://img.shields.io/badge/MySQL-Database-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL" />
+  </p>
+</div>
 
 Aplikasi e-commerce dan sistem kasir (POS) berbasis web untuk **UMKM Toko Abah** (grosir dan sembako). Proyek ini dikembangkan sebagai **Tugas UAS Mata Kuliah Pengembangan Perangkat Lunak (PPL)**, Semester Ganjil 2026/2027 oleh **Kelompok 7 - PPL B**.
 
@@ -156,7 +168,3 @@ Kata sandi di database tersimpan sebagai hash bcrypt.
 Satu user story satu branch: `feature/PPL-xx-nama-fitur`.
 Pesan commit: `[PPL-xx] deskripsi singkat`.
 Perubahan masuk ke `main` melalui pull request yang di-review minimal satu anggota lain.
-
----
-
-capek kerja sendiri
