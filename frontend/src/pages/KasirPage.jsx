@@ -96,6 +96,7 @@ export default function KasirPage() {
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState(null);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [cashReceived, setCashReceived] = useState('');
   const [qrisConfirmed, setQrisConfirmed] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   const [toastMessage, setToastMessage] = useState('');
@@ -160,7 +161,7 @@ export default function KasirPage() {
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [receipt, search, submitting, cart, metode, paymentOpen]);
+  }, [receipt, search, submitting, cart, metode, paymentOpen, cashReceived, qrisConfirmed]);
 
   // Load produk dari API / mock
   useEffect(() => {
@@ -262,6 +263,11 @@ export default function KasirPage() {
 
   const hasItemError = cart.some((it) => localItemError(it) || serverErrors[`items.${it.product.id}`]);
 
+  const parsedCash = cashReceived ? Number(cashReceived) : 0;
+  const cashPresets = Array.from(
+    new Set([Math.round(total), 50000, 100000, 200000].filter((v) => v >= total && v > 0))
+  ).sort((a, b) => a - b);
+
   async function handleSubmit() {
     setServerErrors({});
     setPaymentError('');
@@ -271,12 +277,23 @@ export default function KasirPage() {
     }
     if (cart.length === 0 || hasItemError) return;
 
+    setCashReceived('');
     setQrisConfirmed(false);
     setPaymentOpen(true);
   }
 
   async function confirmPayment() {
     setPaymentError('');
+    if (metode === 'tunai') {
+      if (!cashReceived) {
+        setPaymentError('Masukkan jumlah uang yang diterima dari pembeli');
+        return;
+      }
+      if (!Number.isInteger(parsedCash) || parsedCash < total) {
+        setPaymentError('Uang diterima minimal sebesar total tagihan');
+        return;
+      }
+    }
     if (metode === 'qris' && !qrisConfirmed) {
       setPaymentError('Konfirmasi pembayaran QRIS setelah pembayaran diterima');
       return;
@@ -290,13 +307,14 @@ export default function KasirPage() {
     try {
       const res = await transactionService.create({
         metode_bayar: metode,
-        ...(metode === 'tunai' ? { jumlah_diterima: Math.round(total) } : {}),
+        ...(metode === 'tunai' ? { jumlah_diterima: parsedCash } : {}),
         items: cart.map((it) => ({ product_id: it.product.id, jumlah: Number(it.jumlah) })),
       });
       setReceipt(res.data);
       setCart([]);
       setMetodeError('');
       setPaymentOpen(false);
+      setCashReceived('');
       setQrisConfirmed(false);
       setReload((x) => x + 1);
     } catch (err) {
@@ -318,6 +336,7 @@ export default function KasirPage() {
     setServerErrors({});
     setMetode('');
     setMetodeError('');
+    setCashReceived('');
     setQrisConfirmed(false);
     setPaymentOpen(false);
     setPaymentError('');
@@ -650,6 +669,19 @@ export default function KasirPage() {
                       </span>
                     </div>
                   </div>
+
+                  {receipt.metode_bayar === 'tunai' && receipt.jumlah_diterima != null && (
+                    <div className="receipt-cash-calc-box">
+                      <div className="cash-calc-line">
+                        <span className="calc-lbl">Uang Diterima</span>
+                        <span className="calc-val-dark">{formatRupiah(receipt.jumlah_diterima)}</span>
+                      </div>
+                      <div className="cash-calc-line kembalian">
+                        <span className="calc-lbl">Kembalian</span>
+                        <span className="calc-val-kembalian">{formatRupiah(receipt.kembalian ?? 0)}</span>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="receipt-rincian-section">
                     <span className="receipt-rincian-header">RINCIAN BARANG TERJUAL</span>
@@ -1173,8 +1205,73 @@ export default function KasirPage() {
             </div>
 
             {metode === 'tunai' ? (
-              <div className="kasir-qris-confirmation">
-                <p>Pastikan pembayaran tunai sebesar <strong>{formatRupiah(total)}</strong> telah diterima oleh kasir.</p>
+              <div>
+                <label htmlFor="kasir-cash-input" className="kasir-payment-field-label">
+                  Uang Diterima dari Pembeli
+                </label>
+                <div className="kasir-payment-input-wrap">
+                  <span className="kasir-payment-input-prefix">Rp</span>
+                  <input
+                    id="kasir-cash-input"
+                    type="text"
+                    inputMode="numeric"
+                    className="kasir-payment-cash-input"
+                    placeholder="0"
+                    value={cashReceived ? Number(cashReceived).toLocaleString('id-ID') : ''}
+                    onChange={(event) => {
+                      const digits = event.target.value.replace(/\D/g, '');
+                      setCashReceived(digits);
+                      setPaymentError('');
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !submitting) {
+                        event.preventDefault();
+                        confirmPayment();
+                      }
+                    }}
+                    autoFocus
+                  />
+                </div>
+                <div className="kasir-cash-presets">
+                  {cashPresets.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className="kasir-preset-btn"
+                      onClick={() => {
+                        setCashReceived(String(preset));
+                        setPaymentError('');
+                      }}
+                    >
+                      {preset === Math.round(total) ? 'Uang Pas' : formatRupiah(preset)}
+                    </button>
+                  ))}
+                </div>
+                <div
+                  className="kasir-payment-change"
+                  style={
+                    cashReceived && parsedCash < total
+                      ? { background: '#fef2f2', color: '#991b1b' }
+                      : undefined
+                  }
+                >
+                  <span>{cashReceived && parsedCash < total ? 'Kurang Bayar' : 'Kembalian'}</span>
+                  <strong
+                    style={
+                      cashReceived && parsedCash < total
+                        ? { color: '#b91c1c' }
+                        : !cashReceived
+                          ? { color: '#64748b' }
+                          : undefined
+                    }
+                  >
+                    {!cashReceived
+                      ? 'Rp 0'
+                      : parsedCash < total
+                        ? formatRupiah(total - parsedCash)
+                        : formatRupiah(parsedCash - total)}
+                  </strong>
+                </div>
               </div>
             ) : (
               <div className="kasir-qris-confirmation">
