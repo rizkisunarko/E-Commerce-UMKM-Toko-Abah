@@ -168,3 +168,5 @@ Kata sandi di database tersimpan sebagai hash bcrypt.
 Satu user story satu branch: `feature/PPL-xx-nama-fitur`.
 Pesan commit: `[PPL-xx] deskripsi singkat`.
 Perubahan masuk ke `main` melalui pull request yang di-review minimal satu anggota lain.
+
+Namanya ada 4 tapi yang kerja cuma sendiri 😔
